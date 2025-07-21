@@ -5,8 +5,8 @@ from app.config import Config
 
 
 class CustomFormatter(logging.Formatter):
-    cyan = "\u001B[36m"
-    green = "\u001B[32m"
+    cyan = "\u001b[36m"
+    green = "\u001b[32m"
     grey = "\x1b[38;20m"
     yellow = "\x1b[33;20m"
     red = "\x1b[31;20m"

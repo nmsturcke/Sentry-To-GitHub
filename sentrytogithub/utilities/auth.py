@@ -224,11 +224,15 @@ class Auth:
                 logger.debug(f"Response data: {data}")
 
                 self.access_token = access_token
-                self._access_token_expires_at = parse(
-                    data.get("expires_at", "")
-                ).timestamp() if data.get("expires_at") else time.time() + 3600
+                self._access_token_expires_at = (
+                    parse(data.get("expires_at", "")).timestamp()
+                    if data.get("expires_at")
+                    else time.time() + 3600
+                )
 
-                logger.debug(f"Access token expires at: {self._access_token_expires_at} (from {'expires_at' if data.get('expires_at') else 'default 1 hour'})")
+                logger.debug(
+                    f"Access token expires at: {self._access_token_expires_at} (from {'expires_at' if data.get('expires_at') else 'default 1 hour'})"
+                )
 
                 return access_token
 
