@@ -54,3 +54,21 @@ def new_logger(
     logger.addHandler(debug_handler)
 
     return logger
+
+
+class ServerError(Exception):
+    default_message = "An unexpected server error occurred."
+
+    def __init__(self, message: str = ""):
+        super().__init__(message or self.default_message)
+        self.message = message or self.default_message
+
+    def __str__(self):
+        return self.message
+
+    def __repr__(self):
+        return f"{self.__class__.__name__}({self.message})"
+
+
+class NotFound(ServerError):
+    default_message = "The requested resource was not found."
