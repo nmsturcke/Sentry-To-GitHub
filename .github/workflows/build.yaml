@@ -1,0 +1,48 @@
+name: Build and Test
+
+on:
+    push:
+    pull_request:
+
+permissions:
+    contents: write 
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@v4
+
+            - name: Set Up Python
+              uses: actions/setup-python@v4
+              with:
+                python-version: "3.13"
+    
+            - name: Set environment variables
+              run: |
+                echo "DATABASE_URI=mongodb://example.com" >> $GITHUB_ENV
+                echo "DATABASE_NAME=example" >> $GITHUB_ENV
+
+            - name: Install dependencies
+              run: |
+                python -m pip install --upgrade pip
+                pip install black ruff pytest pytest-asyncio
+                pip install -r requirements.txt
+
+            - name: Run Black and Auto-Fix Formatting
+              run: |
+                black .
+                git config --global user.name 'github-actions'
+                git config --global user.email 'github-actions@github.com'
+                git diff --quiet || (git add . && git commit -m "Auto-format code with Black" && git push)
+
+            - name: Run Ruff (Auto-Fix Linting Issues)
+              run: |
+                ruff check --fix .
+                git diff --quiet || (git add . && git commit -m "Auto-fix linting issues with Ruff" && git push)
+
+            - name: Test with pytest
+              run: |
+                pytest sentrytogithub
