@@ -33,7 +33,7 @@ async def execute_webhook(webhook_id: str):
         return jsonify({"status": "error", "message": "Webhook not found"}), 404
 
     try:
-        parsed_event = sentry_event_parser(data)
+        parsed_event = sentry_event_parser(data, found_webhook)
     except Exception:
         return (
             jsonify({"status": "error", "message": "Failed to parse event data"}),

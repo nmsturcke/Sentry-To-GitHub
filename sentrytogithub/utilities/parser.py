@@ -1,3 +1,15 @@
+import json
+import os
+import time
+
+from app.config import Config
+from utilities.common import new_logger
+
+DEBUG_SAVE_EVENTS_TO = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "saved_events"
+)
+logger = new_logger(__name__)
+
 # type SentryStacktrace = {
 #     frames?: Array<{
 #         function?: string;
@@ -94,7 +106,33 @@
 #
 
 
-def sentry_event_parser(event):
+def save_event(event: dict, parsed_event: dict):
+    """
+    This is only a debugging function to save the events passing through.
+
+    This will not work in production. Additionally, it is likely it's removed when development is complete.
+
+    :param event: The original event received by the application.
+    :type event: dict
+    :param parsed_event: The parsed event
+    :type parsed_event: dict
+    """
+
+    if not os.path.exists(DEBUG_SAVE_EVENTS_TO):
+        os.makedirs(DEBUG_SAVE_EVENTS_TO, mode=0o755)
+
+    event_path = os.path.join(
+        DEBUG_SAVE_EVENTS_TO, f"event_{event.get('event_id', str(time.time()))}.json"
+    )
+
+    with open(event_path, "w") as f:
+        json.dump(
+            {"now": time.time(), "original": event, "parsed": parsed_event}, f, indent=4
+        )
+        logger.debug(f"Saved event to event_{event.get('event_id', 'unknown')}.json")
+
+
+def sentry_event_parser(event: dict, database_entry: dict):
     """
     Parse a Sentry event and extract relevant information.
 
@@ -102,6 +140,8 @@ def sentry_event_parser(event):
     :type event: dict
     :return: A dictionary containing parsed information.
     """
+
+    event = event.get("data", event).get("event", event)
 
     parsed_event = {
         "event_id": event.get("event_id"),
@@ -118,4 +158,30 @@ def sentry_event_parser(event):
         "exception": event.get("exception", {}).get("values", []),
     }
 
-    return parsed_event
+    logger.info(
+        f"Parsed Sentry event {event.get('event_id', 'unknown')} for project {event.get('project', 'unknown')}"
+    )
+
+    if Config.ENVIRONMENT == "development":
+        save_event(event, parsed_event)
+
+    new_line = "\n"
+    description = ""
+
+    if event.get("message"):
+        description += f"Error [{event['message']}]({event.get('web_url', 'https://sentry-to-github.nickyux.com')})"
+    if event.get("culprit"):
+        description += f" caused by `{event['culprit']}`\n\n"
+    if event.get("tags"):
+        description += f"Tags: \n> {(new_line + '> ').join(f'{k}: {v}' for k, v in event['tags'])}\n"
+    if event.get("web_url") and not event.get("message"):
+        description += f"\n\n> Sentry Issue: {event['web_url']}"
+
+    issue_labels = database_entry.get("labels", [])
+
+    return {
+        "title": event.get("title", "Sentry Issue"),
+        "description": description,
+        "labels": ["sentry-to-github"] + issue_labels,
+        "assignees": database_entry.get("assignees", []),
+    }
