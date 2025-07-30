@@ -1,7 +1,7 @@
 # TODO / Ideas
 
 ## TODOs
-- [ ] On app.auth.get_or_create_auth_client validate whether access_token has expired & refresh if necessary
+- [x] On app.auth.get_or_create_auth_client validate whether access_token has expired & refresh if necessary
 - [ ] If this is being made public, add a license file.
 - [ ] TODOs in code.
 

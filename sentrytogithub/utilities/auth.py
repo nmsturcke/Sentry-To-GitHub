@@ -256,3 +256,48 @@ class Auth:
         self.access_token = await self.get_installation_access_token()
 
         logger.info("Authentication completed successfully.")
+
+    @property
+    def access_token_has_expired(self) -> bool:
+        """
+        Check if the access token has expired.
+
+        :returns bool: True if the access token has expired, False otherwise.
+        """
+
+        if not self._access_token_expires_at:
+            return True
+
+        return time.time() >= self._access_token_expires_at
+
+    @property
+    def jwt_token_has_expired(self) -> bool:
+        """
+        Check if the JWT token has expired.
+
+        :returns bool: True if the JWT token has expired, False otherwise.
+        """
+
+        if not self._jwt_expires_at:
+            return True
+
+        return time.time() >= self._jwt_expires_at
+
+    async def reauthenticate(self) -> None:
+        """
+        Reauthorize the authentication client by generating a new JWT and access token.
+        """
+
+        logger.info(f"Reauthorizing authentication for entity: {self.entity}")
+
+        if self.jwt_token_has_expired:
+            logger.info("JWT token has expired. Generating a new one.")
+            self.jwt_token = self.generate_jwt()
+            self._jwt_expires_at = time.time() + 600
+
+        if self.access_token_has_expired:
+            logger.info("Access token has expired. Fetching a new one.")
+            self.access_token = await self.get_installation_access_token()
+            self._access_token_expires_at = time.time() + 3600
+
+        logger.info("Reauthorization completed successfully.")
