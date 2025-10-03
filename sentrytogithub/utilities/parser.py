@@ -171,9 +171,9 @@ def sentry_event_parser(event: dict, database_entry: dict):
     if event.get("message"):
         description += f"Error [{event['message']}]({event.get('web_url', 'https://sentry-to-github.nickyux.com')})"
     if event.get("culprit"):
-        description += f" caused by `{event['culprit']}`\n\n"
+        description += f" caused by `{event['culprit']}`"
     if event.get("tags"):
-        description += f"Tags: \n> {(new_line + '> ').join(f'{k}: {v}' for k, v in event['tags'])}\n"
+        description += f"\n\nTags: \n> {(new_line + '> ').join(f'{k}: {v}' for k, v in event['tags'])}\n"
     if event.get("web_url") and not event.get("message"):
         description += f"\n\n> Sentry Issue: {event['web_url']}"
 
