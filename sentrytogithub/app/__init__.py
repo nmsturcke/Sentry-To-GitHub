@@ -11,8 +11,12 @@ def create_app() -> Quart:
     app.config.from_object(Config)
     app.config["PREFERRED_URL_SCHEME"] = "https"
 
-    from api import webhook
+    from api import blueprint as api_blueprint
 
-    app.register_blueprint(webhook.blueprint)
+    app.register_blueprint(api_blueprint)
+
+    from frontend import blueprint as frontend_blueprint
+
+    app.register_blueprint(frontend_blueprint)
 
     return app

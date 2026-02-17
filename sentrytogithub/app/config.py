@@ -25,3 +25,6 @@ class Config:
     QUART_DEBUG = os.environ.get("QUART_DEBUG") == "True" or False
     QUART_HOST = os.environ.get("QUART_HOST") or "localhost"
     QUART_PORT = os.environ.get("QUART_PORT") or 5000
+
+    # Optional for frontend
+    GITHUB_APPLICATION_SLUG = os.getenv("GITHUB_APPLICATION_SLUG", "sentry-to-github")

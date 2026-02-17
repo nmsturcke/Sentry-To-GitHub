@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentry-To-GitHub</title>
+
+    <!-- TODO: Tailwind should not be used with CDN in production --!>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="w-screen h-screen text-white">
+    <div class="w-full h-full flex items-center justify-center bg-linear-to-b from-slate-800 to-slate-900">
+        <div class="w-1/2 h-1/2 p-8 flex items-center justify-center flex-col mb-16">
+            <h1 class="text-3xl text-center font-bold mb-2">Sentry &rarr; GitHub</h1>
+            <h3 class="text-xl text-center font-bold mb-6">Create a Hook</h3>
+
+            <p>This is the public instance of Sentry to GitHub. You can also opt to self-host this yourself and use it privately.</p>
+
+            <h3 class="text-lg text-center font-bold mb-2">How to Use</h3>
+            <ol class="list-decimal list-inside mb-4">
+                <li><a href="https://github.com/apps/{{github_application_slug}}/installations/select_target" target="_blank" rel="noreferrer noopener" class="text-fuchsia-400 hover:text-fuchsia-200">Install the GitHub App</a> on your repository.</li>
+                <li>Fill in the form below with your repository name, and optionally labels and assignees</li>
+                <li>In your Sentry Organization, go to Settings &rarr; Custom Integrations &rarr; Create New Integration &rarr; Internal Integration and fill in the fields the <strong>Webhook URL</strong> should be <span data-webhook-url-2>the URL below</span> and <strong>Alert Rule Action</strong> should be <strong>enabled</strong>, then Save Changes.</li>
+                <li>Then go to Issues &rarr; Alerts &rarr; Create Alert and select the Error type (usually Issues) and configure everything as you like. The recommended configuration is when <strong>A new issue is created</strong> to avoid duplicate issues on GitHub. Add an Action and select <strong>Send a notification via an integration</strong> and select the integration you just created. Save the Alert Rule.</li>
+                <li>All done! You can test it to make sure it works by going back to edit the alert and clicking on <strong>Send Test Notification</strong>. You should see a new issue being created on your GitHub repository within seconds!</li>
+            </ol>
+
+            <div class="w-full overflow-hidden" style="max-height: 0px; transition: all .5s;" data-success>
+                <h3 class="text-lg text-center font-bold mb-2 text-green-400">Success!</h3>
+                <p class="text-center">You can now enter the following URL as your Webhook URL in Sentry:</p>
+                <code class="block text-center bg-slate-700 text-white p-2 rounded mt-2 mb-4 break-all" data-webhook-url></code>
+            </div>
+            <form class="w-full mt-8 flex flex-col gap-4 rounded-lg bg-slate-800 border border-fuchsia-500 p-6">
+                <div class="flex flex-col gap-2">
+                    <label for="github-repository">GitHub Repository <strong class="text-red-500">*</strong></label>
+                    <input type="text" id="github-repository" name="github-repository" placeholder="Owner/Repository" class="w-full p-2 mb-4 rounded bg-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500" required>
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label for="labels">GitHub Labels (optional)</label>
+                    <input type="text" id="labels" name="labels" placeholder="Comma-separated Labels" class="w-full p-2 mb-4 rounded bg-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label for="assignees">GitHub Assignees (optional)</label>
+                    <input type="text" id="assignees" name="assignees" placeholder="Comma-separated GitHub Usernames" class="w-full p-2 mb-4 rounded bg-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                </div>
+
+                <button type="button" onclick="create();" class="w-fit h-fit inline-block bg-fuchsia-600 hover:bg-fuchsia-700 text-white font-bold py-2 px-4 rounded hover:cursor">Create Hook</button>
+            </form>
+            <div class="mt-2 self-start">
+                <a href="/" class="text-gray-400 hover:text-gray-200">&larr; Back to Home</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        const repositoryElement = document.getElementById('github-repository');
+        const labelsElement = document.getElementById('labels');
+        const assigneesElement = document.getElementById('assignees');
+
+        async function create() {
+            const repository = repositoryElement.value.trim();
+            const labels = labelsElement.value.split(",").map(label => label.trim()).filter(label => label.length > 0);
+            const assignees = assigneesElement.value.split(",").map(assignee => assignee.trim()).filter(assignee => assignee.length > 0);
+
+            if (!repository) {
+                document.querySelector("[data-success]").style.maxHeight = "0px";
+
+                repositoryElement.focus();
+                return;
+            }
+
+            const response = await fetch("/api/create", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    repository,
+                    labels,
+                    assignees
+                })
+            });
+
+            if (response.ok) {
+                const { id } = await response.json();
+
+                const webhookUrl = `${window.location.origin}/webhook/${id}`;
+                document.querySelector("[data-webhook-url]").textContent = webhookUrl;
+                document.querySelector("[data-webhook-url-2]").textContent = webhookUrl;
+
+                document.querySelector("[data-success]").style.maxHeight = "300px";
+
+            } else {
+                try {
+                    const errorData = await response.json();
+                    alert("Failed to create hook: " + errorData.message);
+                } catch (e) {
+                    alert("Failed to create hook: " + response.statusText);
+                }
+            }
+
+        }
+    </script>
+</body>
+</html>
