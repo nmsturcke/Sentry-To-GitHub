@@ -96,7 +96,6 @@ class Auth:
         )
 
         logger.info("JWT token created successfully.")
-        logger.debug(f"JWT Token: {jwt_token}")
 
         # Cache the JWT token
         self.jwt_token = jwt_token
@@ -221,7 +220,6 @@ class Auth:
                 access_token = data["token"]
 
                 logger.info("Access token fetched successfully.")
-                logger.debug(f"Response data: {data}")
 
                 self.access_token = access_token
                 self._access_token_expires_at = (
